@@ -1,6 +1,6 @@
 #   Impportación de librerías
-import pandas as pd                 #   Trabajar con DataFrames
-import numpy as np                  #   Trabajar con Arreglos y Cálculos Numéricos (Numeric Python)
+import pandas as pd                 #   Trabajar con DataFrames - Pandas
+import numpy as np                  #   Trabajar con Arreglos y Cálculos Numéricos (Numeric Python) - NumPy
 import kagglehub                    #   API para carga de información directa desde Kaggle
 #   Carga de Data
 #   link = https://www.kaggle.com/datasets/joannanplkrk/dirty-data-to-clean-whats-wrong-with-this-dataset"
@@ -14,10 +14,11 @@ path = "P:/Personal/BootCamp in Data Science/Python_Development/Personal_Develop
 df = pd.read_csv(path, sep = ";")   #   Le indico a Pandas que el sepatador del archiv es ';' y no la ',' tradicional
 #   Explorando la carga de información
 print("Head: \n", df.head(7))
-print("Info: \n", df.info())
+print("Info:"), df.info()
 print("Describe: \n", df.describe())
 print("Valores Nulos: \n", df.isnull().sum())
 print("Valores Duplicados: \n", df.duplicated().sum())
+df_original = df.copy()             #   Dado que el ejercicio de exploración lo hice por mi cuenta, copio el DataFrame original en otro para responder las preguntas
 """
   ¿Que veo?
   11 Columnas, 1011 registros, varios valores Not a Number (NaN), Fecha en Formato dd.mm.aaaa, varibale "Observation date" de tipo "str" y no de fecha
@@ -44,6 +45,34 @@ df["Observation date"] = df["Observation date"].fillna(         #   4. Llenando 
 print("Animal type: \n", df[df["Animal type"].isna()])          #   Mirando los 19 registros NaN de "Animal type" (Aparecen también los 11 NaN de "Country")
 print("Weight kg: \n", df[df["Weight kg"].isna()])              #   Mirando los 20 registros de "Weight" que son los mismos de "Body Lenght", los trataremos igual
 print("Gender: \n", df[df["Gender"].isna()])                    #   Mirando los 15 registros de "Gender"
+
+#   Verificando valores en variable "Animal Type" y "Country"
+print("\nVerificando valores únicos en variable 'Animal type':\n", df["Animal type"].unique())
+print("\nVerificando valores únicos en variable 'Country':\n", df["Country"].unique())
+#   Veo que no son homogeneos, por los que los trataré a ambos igualmente:
+df["Animal type"] = (df["Animal type"].str.strip().
+                     str.title()
+                     .str.replace("European Bison™", "European Bison", regex = False)       #   regex = False -> Buscará exactamente ese texto
+                     .str.replace("European Bisson", "European Bison", regex = False)
+                     .str.replace("European Buster", "European Bison", regex = False)
+                     .str.replace("Red Squirel", "Red Squirrel", regex = False)
+                     .str.replace("Red Squirrell", "Red Squirrel", regex = False)
+                     .str.replace("Lynx?", "Lynx", regex = False)
+                     .str.replace("Ledgehod", "Hedgehog", regex = False)
+                     .str.replace("Wedgehod", "Hedgehog", regex = False)
+                     )
+df["Country"] = (df["Country"].str.strip()
+                 .str.replace("PL", "Poland", regex = False)
+                 .str.replace("Hungry", "Hungary", regex = False)
+                 .str.replace("HU", "Hungary", regex = False)
+                 .str.replace("DE", "Germany", regex = False)
+                 .str.replace("CC", "Czech", regex = False)
+                 .str.replace("CZ", "Czech", regex = False)
+                 .str.replace("Czech Republic", "Czech", regex = False)
+                 )
+
+print(df[df["Gender"] == "not determined"])                     #   Existen 5 animales con género "Sin determinar", Index: 3, 43, 103, 238, 791
+df.loc[df["Gender"] == "not determined", "Gender"] = np.nan     #   Cambiaré estos 5 por un NaN para que se cambién por la moda en el "for" siguiente:
 
 #   Dado que estas variables son Categóricas, voy a imputar esos valores por la Moda (El valor que más se repite en esa variable) y lo haré en ciclo for:
 for variable in df[["Animal type", "Country", "Gender"]]:
@@ -85,6 +114,67 @@ df = df.reset_index(drop=True)
 #   Verificando nuevamente los valores Nulos luego del tratamiento de datos:
 print("Valores Nulos:\n", df.isnull().sum())                    #   Con esto confirmamos que ya no tenemos nulos
 #   Verifiquemos que los datos tengan el tipo de datos (dtype) que debería tener:
-print("Info luego del cambio:")
+print("Info luego de los cambios:")
 df.info()
-print("Describe luego de los cambios: \n", df.describe())
+print("Describe() luego de los cambios: \n", df.describe())
+
+###     Realizando el Ejercicio Propuesto       ###
+print("1. Diagnóstico inicial")
+print("¿Cuántas filas y columnas tiene el DataFrame?\nRta: Tiene la siguiente dimensión: ", df_original.shape) # -> Tiene 11 Variables y 1011 registros
+print("¿Cuáles son las columnas y que tipo de dato tiene cada una?\nRta: Son de este tipo:"), df_original.info()# -> Tiene 5 Variables tipo float, el resto son str
+print("¿Cuántos valores faltantes existen por columna?\nRta: Verificamos valores Nulos (Not a Number | NaN & Not a Time | NaT):\n", df_original.isnull().sum())
+print("¿Cuántos registros duplicados existen?\nRta: Se tienen los siguientes registros duplicados: ", df_original.duplicated().sum())
+print("Utiliza unique() o value_counts() para identificar categorías inconsistentes o valores sospechosos\n" \
+"Rta: Usando función unique() para identificar valores sospechosos:")
+for variable in df_original.columns:
+    if variable == "Animal code":
+        break
+    else:
+        print(f"Para la variable {variable}, tenemos los siguientes valores únicos:\n", df[variable].unique())
+print("De todo lo anterior veo lo siguiente:")
+print("11 Columnas, 1011 registros, varios valores Not a Number (NaN), Fecha en Formato dd.mm.aaaa, varibale 'Observation date' de tipo 'str' y no de fecha"
+"Variable 'Weight kg' con pesos de -0.252 & variable 'Body Length' cpm longitudes de -19, que ambas no tienen sentido"
+"Variable 'Animal code' no tiene información, todo es NaN."
+"La varibale 'Animal name' tiene 806 NaN, es demasiado para una BBDD de 1011 registros (79%)"
+"167 Valores Duplicados")
+
+print("\n2. Limpieza de Datos")
+print("La Data limpia es la siguiente:"), df.info()             #   Esta es toda la data limpia que trabajé antes de revisar las intrucciones del ejercicio
+
+print("\n3. NumPy")
+print("Creación de la nueva variable con np.where(): ")
+print("Elegí la variable 'Observation date' para ver si las observaciones fueorn realizadas antes del año 2000 y categorizarlas:")
+# -> Si es menor del año 2000, se cataloga como antigua (Ancient), sino como reciente (Recent)
+df["Antique"] = np.where(df["Observation date"] < pd.Timestamp("2000-01-01 00:00:00"), "Ancient", "Recent")
+print(df["Antique"].value_counts())                             #   Verificando que haya quedado bien, al final quedaron 453 en Recent & 391 como Ancient
+print("Utilizar una función estadísitca de NumPy y explicar el significado:")
+print("Para la limpieza de datos se usó np.nanmedian() con el ánimo de calcular la mediana de variables como 'Weight kg', 'Body Length cm' e imputar valores" \
+" Nulos o NaN (Not a Number). Es de importacia entender que se uso la función de NumPy de NaNmedian() dado que para realizar el cálculo, este no tiene en cuenta" \
+"los NaN, de tal forma su resultado es mucho más confiable dado que estos NaN no se contemplan en el cálculo")
+print("A continuación pongo un ejemplo usado más arriba de este código para la limpieza de datos:")
+print(f"La Mediana de la variable 'Weight kg' es: ", np.nanmedian(df["Weight kg"]))
+print("Lo que representa que el valor que divide los datos exactamente a la mitad del peso de los animales observados es de 0.35 Kg")
+print("Y esto tiene sentido, dado que al calcular la moda de la variable 'Animal type' da como resultado: Ardilla Roja (red squirrel)")
+
+print("\n4. Análisis con groupby()")
+print("¿Cúal es el número de observaciones por tipo de animal?")
+print(df.groupby("Animal type")                                 #   groupby("Animal type"): agrupa las filas según el tipo de animal.
+      .size()                                                   #   size(): cuenta el número de filas (observaciones) de cada grupo.
+      .sort_values(ascending = False))                          #   Para mostrar primero los animales con más observaciones (No ascendente)
+print("¿Cúal es el promedio de una variable numérica según el tipo de animal")
+print("Mostrando le promedio de pesos por animal:\n", df.groupby("Animal type")
+      ["Weight kg"]                                             #   Selecciona únicamente la columna "Weight kg" de todas las posibles.
+      .mean()                                                   #   La función mean() calcula la media o el promedio de los valores de cada grupo.
+      )
+print("¿Cuál es el promedio de una variable numérica según el país?")
+print("Mostrando el promedio de longitud corporal por pais:\n", df.groupby("Country")
+      ["Body Length cm"]
+      .mean()
+      )
+print("Mostrando el promedio de longitud corporal por tipo de animal:\n", df.groupby("Animal type")
+      ["Body Length cm"]
+      .mean()
+      )
+
+print("\n5. Interpretación de resultados")
+print(df.groupby("Animal type")["Country"])
